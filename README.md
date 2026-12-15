@@ -1,0 +1,159 @@
+# 元件库存
+
+一个纯静态、只读的元件库存查看页面：从立创商城订单整理出的 `data/parts.json` 读取数据，提供汇总、搜索、分类 / 封装筛选、排序、行内展开详情和复制 LCSC 编号。中文界面，移动端优先，自动适配深色 / 浅色模式。
+
+- **零依赖、零构建**：纯 HTML + CSS + 原生 JavaScript，不需要 `npm install`。
+- **资源全部本地化**：不引用任何 CDN、在线字体或第三方脚本。
+- **只读**：页面不提供在线编辑，数据修改统一通过编辑 `data/parts.json` 完成。
+
+## 文件结构
+
+```text
+parts-inventory/
+├── index.html      页面结构
+├── app.js          数据加载、筛选排序、渲染与交互
+├── style.css       样式（CSS 变量、响应式、深浅色）
+├── README.md       本文档
+└── data/
+    └── parts.json  库存数据（只读数据源，勿改结构）
+```
+
+## 本地预览
+
+在本目录启动任意静态文件服务器（不能直接双击 `index.html`，浏览器会拦截 `file://` 下的 `fetch`）：
+
+```bash
+cd /opt/claw/workspace/parts-inventory
+python3 -m http.server 8000
+```
+
+然后打开 <http://localhost:8000/>。
+
+想让同一局域网的手机访问，可改用：
+
+```bash
+python3 -m http.server 8000 --bind 0.0.0.0
+```
+
+再用手机访问 `http://<电脑的局域网 IP>:8000/`。
+
+## 如何修改数据
+
+只需编辑 `data/parts.json`，页面代码不需要改。保存后刷新浏览器即可（页面请求带 `cache: 'no-store'`）；如果已经部署在 Vercel，则需要重新部署或推送提交后才会生效。
+
+`data/parts.json` 的结构：
+
+```json
+{
+  "schema": 1,
+  "updated_at": "2026-12-15",
+  "parts": [ { "id": "P0001", "...": "..." } ]
+}
+```
+
+单条元件字段：
+
+| 字段 | 说明 |
+| --- | --- |
+| `id` | 唯一条目编号 |
+| `lcsc` | LCSC 编号（可点击复制） |
+| `name` | 名称（搜索、名称排序、标题显示） |
+| `brand` / `mpn` | 品牌、原厂型号（详情展示，可搜索） |
+| `package` | 封装（作为筛选选项自动汇总，可搜索） |
+| `category` | 分类（作为筛选 chips 自动汇总） |
+| `qty` / `used` | 入库总数 / 已用数量；**剩余 = `qty - used`**，剩余 `< 10` 时高亮「低库存」 |
+| `unit_price` | 目录单价（表格「单价」列，排序用该值） |
+| `paid_unit` | 实付单价（详情展示） |
+| `paid_total` | 实付小计（顶部「总成本」为其求和） |
+| `location` | 存放位置；为空时页面显示「未分配」 |
+| `order_no` / `order_date` | 订单号 / 订单日期（排序选项「到货日期」使用 `order_date`） |
+| `notes` | 备注（可搜索；为空时详情显示「无备注」） |
+
+修改后建议校验 JSON 语法：
+
+```bash
+python3 -m json.tool data/parts.json > /dev/null && echo "JSON OK"
+```
+
+说明：
+
+- 顶部汇总始终按全部数据计算：元件种类数 = `parts` 条数；总数量 = Σ`qty`；已用数量 = Σ`used`；总成本 = Σ`paid_total`。
+- 筛选后的条目数和剩余数量显示在列表上方。
+- `updated_at` 会显示在页面标题右侧，修改数据时请一并更新。
+- 新增分类或封装无需改代码，筛选选项会根据数据自动生成。
+
+## 部署到 Vercel
+
+本项目是纯静态站点，**没有构建步骤**。在 Vercel 上统一选择：
+
+- Framework Preset：`Other`
+- Build Command：留空
+- Output Directory：保持默认（仓库 / 文件夹根目录）
+- Install Command：留空
+
+以下三种方式任选其一。
+
+### 方式一：Vercel 网页拖拽（不接 Git，最快）
+
+1. 登录 [vercel.com](https://vercel.com)，进入控制台，选择 **Add New → Project**。
+2. 选择 **Deploy without Git**（或直接打开 [vercel.com/new](https://vercel.com/new)），把整个 `parts-inventory` 文件夹（或压缩后的 zip）拖进上传区域。
+3. 确认上面列出的静态配置（`Other`、构建命令留空、输出目录默认），点击 **Deploy**。
+4. 部署完成后会得到一个 `https://<项目名>.vercel.app` 地址，手机直接打开即可。
+5. 以后数据有更新，重新拖拽部署一次。注意不要只拖 `data/parts.json`，要拖包含全部文件的完整目录。
+
+### 方式二：GitHub 导入（推荐，后续改数据自动部署）
+
+1. 把本目录推送到 GitHub 仓库（以空仓库为例）：
+
+   ```bash
+   cd /opt/claw/workspace/parts-inventory
+   git init
+   git add .
+   git commit -m "init parts inventory"
+   git branch -M main
+   git remote add origin https://github.com/<你的用户名>/parts-inventory.git
+   git push -u origin main
+   ```
+
+2. 打开 Vercel 控制台的 **Add New → Project**，在 **Import Git Repository** 中选择该仓库并授权。
+3. 配置保持静态默认值（Framework Preset 选 `Other`，Build Command 留空，Output Directory 默认），点击 **Deploy**。
+4. 之后每次修改 `data/parts.json` 并 `git commit && git push`，Vercel 会自动重新部署。
+5. 如果本目录只是某个大仓库的子目录，在项目的 **Settings → General → Root Directory** 里填该子目录路径后重新部署。
+
+### 方式三：`npx vercel` 命令行
+
+需要本机已安装 Node.js（18+）。无需在项目里安装任何依赖。
+
+```bash
+cd /opt/claw/workspace/parts-inventory
+
+# 首次使用先登录
+npx vercel login
+
+# 部署为预览环境
+npx vercel
+
+# 部署为生产环境
+npx vercel --prod
+```
+
+首次运行 `npx vercel` 时会交互式询问：
+
+- `Set up and deploy?` → `Y`
+- 选择账号 / Scope、确认项目名称
+- `Link to existing project?` → 新项目选 `N`
+- `In which directory is your code located?` → `./`
+- 框架识别 / 构建设置保持默认即可（静态站点无需构建命令）
+
+完成后终端会输出访问地址。以后更新数据，重新执行 `npx vercel --prod` 即可；项目不需要 `vercel.json`。
+
+## 功能与实现备注
+
+- **搜索**：不区分大小写，匹配 `name` / `mpn` / `lcsc` / `package` / `brand` / `notes`；多个空格分隔的关键词按「同时包含」匹配。
+- **筛选**：分类以 chips 形式自动汇总并显示条目数，封装用下拉框筛选；两者与搜索可叠加。
+- **排序**：名称 / 数量（按剩余数量）/ 单价（`unit_price`）/ 到货日期（`order_date`），支持升序、降序切换。
+- **响应式**：`< 960px` 时表格转为卡片列表，`≥ 960px` 恢复为表格；所有内容均可换行，不产生横向溢出。
+- **展开详情**：点击整行或聚焦后按 Enter / 空格展开 / 收起，展示品牌、MPN、分类、位置、订单信息、数量拆分、单价与实付小计、备注。
+- **复制 LCSC**：优先使用 `navigator.clipboard`，不可用时回退到 `document.execCommand('copy')`，并给出轻提示。
+- **异常与空状态**：无匹配结果时显示「没有匹配的元件」并提供清空筛选按钮；加载失败时显示错误说明和重试按钮。
+- **深浅色**：通过 `prefers-color-scheme` 自动切换，无需手动开关。

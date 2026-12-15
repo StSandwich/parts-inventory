@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>元件库存</title>
+  <meta name="description" content="立创商城元件库存查看：搜索、筛选、排序与成本汇总，纯静态只读页面。">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%232563eb%27%2F%3E%3Cpath%20d%3D%27M18%2022h28M18%2032h28M18%2042h28%27%20stroke%3D%27%23fff%27%20stroke-width%3D%276%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <noscript>
+    <p class="noscript">此页面需要启用 JavaScript 才能加载并显示库存数据。</p>
+  </noscript>
+
+  <div class="page">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>元件库存</h1>
+        <p class="updated">数据更新于 <time id="updated-at">—</time></p>
+      </div>
+
+      <section class="summary" aria-label="库存汇总">
+        <div class="stat">
+          <span class="stat-label">元件种类</span>
+          <span class="stat-value"><strong id="stat-kinds">—</strong><span class="stat-unit">种</span></span>
+          <span class="stat-sub" id="stat-kinds-sub">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">总数量</span>
+          <span class="stat-value"><strong id="stat-qty">—</strong><span class="stat-unit">个</span></span>
+          <span class="stat-sub" id="stat-qty-sub">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">已用数量</span>
+          <span class="stat-value"><strong id="stat-used">—</strong><span class="stat-unit">个</span></span>
+          <span class="stat-sub" id="stat-used-sub">—</span>
+        </div>
+        <div class="stat stat--cost">
+          <span class="stat-label">总成本</span>
+          <span class="stat-value"><strong id="stat-cost">—</strong></span>
+          <span class="stat-sub">按实付金额合计</span>
+        </div>
+      </section>
+    </header>
+
+    <main>
+      <section class="controls" id="controls" aria-label="搜索与筛选" hidden>
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+            <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+            <path d="m13.2 13.2 3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          <input id="search" type="search" placeholder="搜索名称、型号、LCSC 编号…" aria-label="搜索元件"
+                 autocomplete="off" spellcheck="false" enterkeyhint="search">
+          <button id="clear-search" class="clear-btn" type="button" aria-label="清空搜索" hidden>
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+              <path d="m4 4 8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="chips" id="category-chips" role="group" aria-label="按分类筛选"></div>
+
+        <div class="toolbar">
+          <label class="field">
+            <span class="field-label">封装</span>
+            <select id="package-filter" class="select" aria-label="按封装筛选"></select>
+          </label>
+          <label class="field">
+            <span class="field-label">排序</span>
+            <select id="sort-field" class="select" aria-label="排序字段">
+              <option value="name">名称</option>
+              <option value="qty">数量</option>
+              <option value="price">单价</option>
+              <option value="date">到货日期</option>
+            </select>
+          </label>
+          <button id="sort-dir" class="dir-btn" type="button" aria-label="切换排序方向">↑ 升序</button>
+        </div>
+
+        <div class="result-bar">
+          <span id="result-count" class="result-count" aria-live="polite"></span>
+          <button id="reset-filters" class="text-btn" type="button" hidden>重置筛选</button>
+        </div>
+      </section>
+
+      <section id="content" class="content" aria-label="元件列表">
+        <div class="state" role="status">
+          <span class="spinner" aria-hidden="true"></span>
+          <p class="state-title">正在加载库存数据…</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>只读库存视图 · 数据来源 <code>data/parts.json</code> · 修改请直接编辑该文件</p>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
