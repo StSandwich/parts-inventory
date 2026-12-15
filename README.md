@@ -1,21 +1,29 @@
 # 元件库存
 
-一个纯静态、只读的元件库存查看页面：从立创商城订单整理出的 `data/parts.json` 读取数据，提供汇总、搜索、分类 / 封装筛选、排序、行内展开详情和复制 LCSC 编号。中文界面，移动端优先，自动适配深色 / 浅色模式。
+一个纯静态、只读的元件库存查看页面：从立创商城 / 淘宝订单整理出的 `data/parts.json` 读取数据，提供搜索、分类 / 封装筛选、排序、行内展开详情和复制 LCSC 编号。中文界面，移动端优先，自动适配深色 / 浅色模式。
 
-- **零依赖、零构建**：纯 HTML + CSS + 原生 JavaScript，不需要 `npm install`。
+- **零依赖、零构建**：纯 HTML + CSS + 原生 JavaScript + Vercel 原生 Node Serverless Functions，不需要 `npm install`。
 - **资源全部本地化**：不引用任何 CDN、在线字体或第三方脚本。
 - **只读**：页面不提供在线编辑，数据修改统一通过编辑 `data/parts.json` 完成。
+- **agent 友好**：提供只读 JSON API（`/api/parts`、`/api/parts/:id`）和面向 LLM 的 `llms.txt`。
 
 ## 文件结构
 
 ```text
 parts-inventory/
-├── index.html      页面结构
-├── app.js          数据加载、筛选排序、渲染与交互
-├── style.css       样式（CSS 变量、响应式、深浅色）
-├── README.md       本文档
-└── data/
-    └── parts.json  库存数据（只读数据源，勿改结构）
+├── index.html            页面结构
+├── app.js                数据加载、筛选排序、渲染与交互
+├── style.css             样式（CSS 变量、响应式、深浅色）
+├── api/
+│   ├── parts.js          GET /api/parts（筛选、分页、lean/full 字段）
+│   └── parts/[id].js     GET /api/parts/:id（按 id 取单条完整数据）
+├── data/
+│   └── parts.json        库存数据（只读数据源，勿改结构）
+├── llms.txt              面向 LLM / agent 的接口与字段说明
+├── AGENTS.md             面向仓库编码 agent 的协作说明
+├── vercel.json           Vercel 函数配置（includeFiles 打包 data/parts.json）
+├── README.md             本文档
+└── DESIGN.md 等          历史设计与构建记录
 ```
 
 ## 本地预览
@@ -28,6 +36,8 @@ python3 -m http.server 8000
 ```
 
 然后打开 <http://localhost:8000/>。
+
+> 注意：`python3 -m http.server` 只能提供静态文件，不会执行 `api/*.js`。要在本地调试 API，请使用 `npx vercel dev`（会启动 Vercel Serverless 环境），或直接部署到 Vercel 后访问；API 也由零依赖的 Node handler 实现，可在 Node 测试脚本中直接 `require` 并构造 mock `req`/`res` 验证。
 
 想让同一局域网的手机访问，可改用：
 
@@ -46,7 +56,7 @@ python3 -m http.server 8000 --bind 0.0.0.0
 ```json
 {
   "schema": 1,
-  "updated_at": "2026-12-15",
+  "updated_at": "2026-12-18",
   "parts": [ { "id": "P0001", "...": "..." } ]
 }
 ```
@@ -64,7 +74,7 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | `qty` / `used` | 入库总数 / 已用数量；**剩余 = `qty - used`**，剩余 `< 10` 时高亮「低库存」 |
 | `unit_price` | 目录单价（表格「单价」列，排序用该值） |
 | `paid_unit` | 实付单价（详情展示） |
-| `paid_total` | 实付小计（顶部「总成本」为其求和） |
+| `paid_total` | 实付小计（历史实付记录，可能为 0/空） |
 | `location` | 存放位置；为空时页面显示「未分配」 |
 | `order_no` / `order_date` | 订单号 / 订单日期（排序选项「到货日期」使用 `order_date`） |
 | `notes` | 备注（可搜索；为空时详情显示「无备注」） |
@@ -77,14 +87,62 @@ python3 -m json.tool data/parts.json > /dev/null && echo "JSON OK"
 
 说明：
 
-- 顶部汇总始终按全部数据计算：元件种类数 = `parts` 条数；总数量 = Σ`qty`；已用数量 = Σ`used`；总成本 = Σ`paid_total`。
 - 筛选后的条目数和剩余数量显示在列表上方。
-- `updated_at` 会显示在页面标题右侧，修改数据时请一并更新。
+- `updated_at` 会显示在页面标题区域，修改数据时请一并更新。
 - 新增分类或封装无需改代码，筛选选项会根据数据自动生成。
+
+## Agent 接口
+
+站点根路径提供两个只读 JSON API（Vercel Serverless Functions，位于 `api/`，零第三方依赖），完整说明见 [`llms.txt`](./llms.txt)：
+
+| 端点 | 说明 |
+| --- | --- |
+| `GET /api/parts` | 查询库存列表，支持筛选、分页、精简 / 完整字段 |
+| `GET /api/parts/<id>` | 按 `id` 取单条完整数据，如 `/api/parts/P0001`；不存在返回 404 `{"error":"not found"}` |
+| `GET /data/parts.json` | 全量原始数据 |
+
+`GET /api/parts` 查询参数（全部可选）：
+
+| 参数 | 说明 |
+| --- | --- |
+| `q` | 全文搜索，不区分大小写：`name` / `mpn` / `lcsc` / `package` / `brand` / `notes` |
+| `category` | 精确匹配分类，如 `电阻`、`MCU` |
+| `package` | 精确匹配封装，如 `0603`、`QFN-16` |
+| `in_stock=1` | 只返回可用量 `qty - used > 0` 的条目 |
+| `has_location=1` | 只返回 `location` 非空的条目 |
+| `limit` | 默认 50，最大 200（非法值回退默认，超限夹到 200） |
+| `offset` | 默认 0 |
+| `fields` | 默认 `lean`（`id, lcsc, mpn, name, package, category, qty, used, avail, location, brand`）；`full` 返回原样完整对象 |
+
+响应格式：
+
+```json
+{"count": 12, "total": 12, "offset": 0, "limit": 50, "parts": [ ... ]}
+```
+
+- `count` 为本次返回条数，`total` 为筛选后总数；结果按 `category` 升序 → `name` 升序稳定排序。
+- 响应头带 `Content-Type: application/json; charset=utf-8` 与 `Cache-Control: public, max-age=0, s-maxage=60`。
+- 无匹配返回 200 与空数组；非法参数使用安全默认值，不会 500。
+
+示例：
+
+```bash
+curl 'https://<你的项目>.vercel.app/api/parts?q=0603&in_stock=1'
+curl 'https://<你的项目>.vercel.app/api/parts?category=MCU&fields=full'
+curl 'https://<你的项目>.vercel.app/api/parts/P0001'
+curl 'https://<你的项目>.vercel.app/data/parts.json'
+```
+
+本地开发 API 可用：
+
+```bash
+npx vercel dev
+# 然后访问 http://localhost:3000/api/parts
+```
 
 ## 部署到 Vercel
 
-本项目是纯静态站点，**没有构建步骤**。在 Vercel 上统一选择：
+本项目是纯静态站点 + Vercel 原生 Serverless Functions，**没有构建步骤、没有依赖安装**。在 Vercel 上统一选择：
 
 - Framework Preset：`Other`
 - Build Command：留空
@@ -145,7 +203,23 @@ npx vercel --prod
 - `In which directory is your code located?` → `./`
 - 框架识别 / 构建设置保持默认即可（静态站点无需构建命令）
 
-完成后终端会输出访问地址。以后更新数据，重新执行 `npx vercel --prod` 即可；项目不需要 `vercel.json`。
+完成后终端会输出访问地址。以后更新数据，重新执行 `npx vercel --prod` 即可。`api/` 目录会被自动识别为 Serverless Functions（`api/parts.js` → `/api/parts`，`api/parts/[id].js` → `/api/parts/:id`）。
+
+### 关于 `vercel.json`
+
+Serverless Function 在 Vercel 上不一定会自动把 `data/parts.json` 打进函数包，因此根目录的 `vercel.json` 通过 `functions` 的 `includeFiles` 把它显式包含进 `api/**/*.js` 的函数包：
+
+```json
+{
+  "functions": {
+    "api/**/*.js": {
+      "includeFiles": "data/parts.json"
+    }
+  }
+}
+```
+
+函数内使用 `fs.readFileSync(path.join(process.cwd(), 'data/parts.json'))` 读取；静态页面与 `data/parts.json` 仍由 CDN 直接提供，不需要构建命令。
 
 ## 功能与实现备注
 
@@ -157,3 +231,4 @@ npx vercel --prod
 - **复制 LCSC**：优先使用 `navigator.clipboard`，不可用时回退到 `document.execCommand('copy')`，并给出轻提示。
 - **异常与空状态**：无匹配结果时显示「没有匹配的元件」并提供清空筛选按钮；加载失败时显示错误说明和重试按钮。
 - **深浅色**：通过 `prefers-color-scheme` 自动切换，无需手动开关。
+- **页面精简**：顶部只保留标题与「数据更新于 …」，不展示汇总统计数字；页脚提供机器可读接口入口。

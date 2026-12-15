@@ -119,13 +119,6 @@
 
   function cacheEls() {
     els.updatedAt = document.getElementById('updated-at');
-    els.kinds = document.getElementById('stat-kinds');
-    els.kindsSub = document.getElementById('stat-kinds-sub');
-    els.qty = document.getElementById('stat-qty');
-    els.qtySub = document.getElementById('stat-qty-sub');
-    els.used = document.getElementById('stat-used');
-    els.usedSub = document.getElementById('stat-used-sub');
-    els.cost = document.getElementById('stat-cost');
     els.controls = document.getElementById('controls');
     els.search = document.getElementById('search');
     els.clearSearch = document.getElementById('clear-search');
@@ -146,7 +139,7 @@
     state.error = '';
     state.expanded.clear();
     els.controls.hidden = true;
-    resetSummary();
+    resetUpdatedAt();
     renderContent();
 
     try {
@@ -166,7 +159,7 @@
 
       els.search.value = '';
       updateClearButton();
-      renderSummary();
+      renderUpdatedAt();
       renderCategoryChips();
       renderPackageOptions();
       els.controls.hidden = false;
@@ -179,33 +172,14 @@
     }
   }
 
-  // ---------- 顶部汇总 ----------
+  // ---------- 数据更新时间 ----------
 
-  function resetSummary() {
+  function resetUpdatedAt() {
     els.updatedAt.textContent = '—';
     els.updatedAt.removeAttribute('datetime');
-    [els.kinds, els.kindsSub, els.qty, els.qtySub, els.used, els.usedSub, els.cost].forEach((el) => {
-      el.textContent = '—';
-    });
   }
 
-  function renderSummary() {
-    const parts = state.parts;
-    const totalQty = sum(parts, (p) => p.qty);
-    const usedQty = sum(parts, (p) => p.used);
-    const remainingQty = totalQty - usedQty;
-    const totalCost = sum(parts, (p) => p.paid_total);
-    const orderCount = new Set(parts.map((p) => p.order_no).filter(Boolean)).size;
-    const usedPct = totalQty > 0 ? Number(((usedQty / totalQty) * 100).toFixed(1)) : 0;
-
-    els.kinds.textContent = formatCount(parts.length);
-    els.kindsSub.textContent = orderCount > 0 ? `来自 ${orderCount} 个订单` : '暂无订单信息';
-    els.qty.textContent = formatCount(totalQty);
-    els.qtySub.textContent = `剩余 ${formatCount(remainingQty)} 个`;
-    els.used.textContent = formatCount(usedQty);
-    els.usedSub.textContent = `占总数量 ${usedPct}%`;
-    els.cost.textContent = formatMoney(totalCost);
-
+  function renderUpdatedAt() {
     if (state.updatedAt) {
       els.updatedAt.textContent = state.updatedAt;
       els.updatedAt.setAttribute('datetime', state.updatedAt);
@@ -648,7 +622,7 @@
     els.sortField.value = state.sort;
     updateDirButton();
     updateClearButton();
-    resetSummary();
+    resetUpdatedAt();
     bindEvents();
     loadData();
   }

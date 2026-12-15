@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>元件库存</title>
-  <meta name="description" content="立创商城元件库存查看：搜索、筛选、排序与成本汇总，纯静态只读页面。">
+  <meta name="description" content="个人电子元件库存查看：搜索、筛选、排序，纯静态只读页面，提供 JSON API。">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
@@ -23,29 +23,6 @@
         <h1>元件库存</h1>
         <p class="updated">数据更新于 <time id="updated-at">—</time></p>
       </div>
-
-      <section class="summary" aria-label="库存汇总">
-        <div class="stat">
-          <span class="stat-label">元件种类</span>
-          <span class="stat-value"><strong id="stat-kinds">—</strong><span class="stat-unit">种</span></span>
-          <span class="stat-sub" id="stat-kinds-sub">—</span>
-        </div>
-        <div class="stat">
-          <span class="stat-label">总数量</span>
-          <span class="stat-value"><strong id="stat-qty">—</strong><span class="stat-unit">个</span></span>
-          <span class="stat-sub" id="stat-qty-sub">—</span>
-        </div>
-        <div class="stat">
-          <span class="stat-label">已用数量</span>
-          <span class="stat-value"><strong id="stat-used">—</strong><span class="stat-unit">个</span></span>
-          <span class="stat-sub" id="stat-used-sub">—</span>
-        </div>
-        <div class="stat stat--cost">
-          <span class="stat-label">总成本</span>
-          <span class="stat-value"><strong id="stat-cost">—</strong></span>
-          <span class="stat-sub">按实付金额合计</span>
-        </div>
-      </section>
     </header>
 
     <main>
@@ -99,6 +76,7 @@
 
     <footer class="app-footer">
       <p>只读库存视图 · 数据来源 <code>data/parts.json</code> · 修改请直接编辑该文件</p>
+      <p class="api-hint">机器可读接口：<code>/api/parts</code> · <code>/data/parts.json</code> · 说明见 <code>/llms.txt</code></p>
     </footer>
   </div>
 
