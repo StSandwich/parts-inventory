@@ -58,8 +58,6 @@
     return Number.isFinite(n) ? n : 0;
   };
 
-  const sum = (list, getter) => list.reduce((acc, item) => acc + getter(item), 0);
-
   const domSafeId = (value) => String(value).replace(/[^A-Za-z0-9_-]/g, '_');
 
   function formatCount(value) {
@@ -126,7 +124,6 @@
     els.pkgFilter = document.getElementById('package-filter');
     els.sortField = document.getElementById('sort-field');
     els.sortDir = document.getElementById('sort-dir');
-    els.resultCount = document.getElementById('result-count');
     els.resetFilters = document.getElementById('reset-filters');
     els.content = document.getElementById('content');
     els.toast = document.getElementById('toast');
@@ -289,17 +286,7 @@
 
   // ---------- 列表渲染 ----------
 
-  function updateResultBar(visible) {
-    const total = state.parts.length;
-    const remaining = sum(visible, (p) => p.remaining);
-
-    if (state.loading || state.error) {
-      els.resultCount.textContent = '';
-    } else if (hasActiveFilters()) {
-      els.resultCount.textContent = `筛选出 ${visible.length} / ${total} 种元件 · 剩余 ${formatCount(remaining)} 个`;
-    } else {
-      els.resultCount.textContent = `共 ${total} 种元件 · 剩余 ${formatCount(remaining)} 个`;
-    }
+  function updateResetButton() {
     els.resetFilters.hidden = !hasActiveFilters();
   }
 
@@ -317,7 +304,7 @@
 
   function renderList() {
     const visible = getVisibleParts();
-    updateResultBar(visible);
+    updateResetButton();
 
     if (state.parts.length === 0) {
       els.content.innerHTML = noDataTemplate();
