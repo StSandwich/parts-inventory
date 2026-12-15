@@ -20,10 +20,15 @@ parts-inventory/
 │   └── parts/[id].js   GET /api/parts/:id（按 id 取单条完整对象）
 ├── data/
 │   └── parts.json      唯一数据源（只读消费，修改数据只需改这里）
-├── llms.txt            面向 LLM/agent 的 API 与字段说明
-├── vercel.json         Vercel 函数配置（把 data/parts.json 打进 api 函数包）
+├── scripts/
+│   └── test_api.mjs    零依赖 API 断言脚本（mock req/res，可重复执行）
+├── llms.txt            面向 LLM/agent 的 API 与字段说明（/llm.txt 为 rewrite 别名）
+├── robots.txt          抓取说明，指向 /llms.txt
+├── vercel.json         Vercel 函数配置（打包 data/parts.json）+ rewrite
+├── 404.html            静态友好 404 页面
 ├── AGENTS.md           本文件
 ├── README.md           人类可读文档
+├── AUDIT.md            全功能审核问题清单与修复记录
 └── DESIGN.md / BUILD-BRIEF*.md / DESIGN-BRIEF.md   历史设计与构建记录
 ```
 
@@ -55,8 +60,15 @@ parts-inventory/
 node --check app.js
 node --check api/parts.js
 node --check 'api/parts/[id].js'
+node --check scripts/test_api.mjs
 
-# 页面静态预览（只能测静态文件，不执行 API）
+# API 断言（Node 内置模块，本地 mock req/res）
+node scripts/test_api.mjs
+
+# 数据 JSON 校验
+python3 -m json.tool data/parts.json > /dev/null && echo "JSON OK"
+
+# 页面静态预览（只能测静态文件，不执行 API 与 vercel.json rewrite）
 python3 -m http.server 8000
 ```
 
@@ -65,6 +77,7 @@ python3 -m http.server 8000
 ## 部署
 
 - 推送到 Git 仓库默认分支（`git push`）即触发 Vercel 自动部署；无需构建命令。
-- `api/parts.js` 对应 `/api/parts`，`api/parts/[id].js` 对应 `/api/parts/<id>`，根目录静态文件（`index.html`、`llms.txt`、`AGENTS.md`、`data/parts.json` 等）直接作为静态资源提供。
-- `vercel.json` 通过 `functions` 的 `includeFiles` 将 `data/parts.json` 包含进 `api/**/*.js` 函数包，避免线上函数读不到数据文件。
+- `api/parts.js` 对应 `/api/parts`，`api/parts/[id].js` 对应 `/api/parts/<id>`，根目录静态文件（`index.html`、`llms.txt`、`robots.txt`、`404.html`、`AGENTS.md`、`data/parts.json` 等）直接作为静态资源提供。
+- `vercel.json` 通过 `functions` 的 `includeFiles` 将 `data/parts.json` 包含进 `api/**/*.js` 函数包，并用 `rewrites` 提供 `/llm.txt` → `/llms.txt` 与 `/api/parts/` → `/api/parts`。
+- API 支持 `GET` / `HEAD` / `OPTIONS`，其余方法 `405` + `Allow`；响应带 `Access-Control-Allow-Origin: *`。
 - 改完数据或代码后，记得 `git add` / `git commit` / `git push`，并在提交前跑上面的语法检查与 JSON 校验。

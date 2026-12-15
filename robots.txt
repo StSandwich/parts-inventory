@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# LLM / agent 可读接口说明：/llms.txt（别名 /llm.txt）

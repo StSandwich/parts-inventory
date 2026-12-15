@@ -5,6 +5,8 @@ const fs = require('fs');
 const path = require('path');
 
 const CACHE_CONTROL = 'public, max-age=0, s-maxage=60';
+const ALLOW_METHODS = 'GET, HEAD, OPTIONS';
+const CORS_HEADERS = 'Content-Type, Accept';
 const LEAN_FIELDS = [
   'id',
   'lcsc',
@@ -19,12 +21,31 @@ const LEAN_FIELDS = [
   'brand',
 ];
 
-function sendJson(res, statusCode, body) {
+function setCorsHeaders(res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', ALLOW_METHODS);
+  res.setHeader('Access-Control-Allow-Headers', CORS_HEADERS);
+}
+
+function sendJson(res, statusCode, body, isHead) {
   const payload = JSON.stringify(body);
   res.statusCode = statusCode;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', CACHE_CONTROL);
+  setCorsHeaders(res);
+  if (isHead) {
+    res.end();
+    return;
+  }
   res.end(payload);
+}
+
+function sendNoContent(res) {
+  res.statusCode = 204;
+  res.setHeader('Cache-Control', CACHE_CONTROL);
+  res.setHeader('Allow', ALLOW_METHODS);
+  setCorsHeaders(res);
+  res.end();
 }
 
 function loadParts() {
@@ -94,16 +115,25 @@ function toLean(part) {
 }
 
 function handler(req, res) {
-  if (req && req.method && req.method !== 'GET' && req.method !== 'HEAD') {
-    sendJson(res, 405, { error: 'method not allowed' });
+  const method = req && req.method ? String(req.method).toUpperCase() : 'GET';
+
+  if (method === 'OPTIONS') {
+    sendNoContent(res);
     return;
   }
 
+  if (method !== 'GET' && method !== 'HEAD') {
+    res.setHeader('Allow', ALLOW_METHODS);
+    sendJson(res, 405, { error: 'method not allowed' }, false);
+    return;
+  }
+
+  const isHead = method === 'HEAD';
   let parts;
   try {
     parts = loadParts();
   } catch (err) {
-    sendJson(res, 500, { error: 'data unavailable' });
+    sendJson(res, 500, { error: 'data unavailable' }, isHead);
     return;
   }
 
@@ -166,7 +196,7 @@ function handler(req, res) {
     offset,
     limit,
     parts: output,
-  });
+  }, isHead);
 }
 
 module.exports = handler;

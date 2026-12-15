@@ -10,6 +10,7 @@
   <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%232563eb%27%2F%3E%3Cpath%20d%3D%27M18%2022h28M18%2032h28M18%2042h28%27%20stroke%3D%27%23fff%27%20stroke-width%3D%276%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E">
   <link rel="stylesheet" href="./style.css">
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM / Agent 接口说明">
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -60,7 +61,7 @@
           <button id="sort-dir" class="dir-btn" type="button" aria-label="切换排序方向">↑ 升序</button>
         </div>
 
-        <div class="result-bar">
+        <div class="result-bar" id="result-bar">
           <button id="reset-filters" class="text-btn" type="button" hidden>重置筛选</button>
         </div>
       </section>
@@ -75,7 +76,7 @@
 
     <footer class="app-footer">
       <p>只读库存视图 · 数据来源 <code>data/parts.json</code> · 修改请直接编辑该文件</p>
-      <p class="api-hint">机器可读接口：<code>/api/parts</code> · <code>/data/parts.json</code> · 说明见 <code>/llms.txt</code></p>
+      <p class="api-hint">机器可读接口：<a href="/api/parts"><code>/api/parts</code></a> · <a href="/data/parts.json"><code>/data/parts.json</code></a> · 说明见 <a href="/llms.txt"><code>/llms.txt</code></a></p>
     </footer>
   </div>
 

@@ -1,15 +1,22 @@
 # 元件库存 · Agent 说明
 
-> 个人电子元件库存。静态站点（HTML/CSS/JS）+ 只读 JSON API，数据源为仓库里的 `data/parts.json`，部署在 Vercel。
+> 个人电子元件库存（当前 19 条）。静态站点（HTML/CSS/JS）+ 只读 JSON API，数据源为仓库里的 `data/parts.json`，部署在 Vercel。
+
+## 快速开始（给 agent 的 3 步）
+
+1. **发现接口**：读取本说明 `GET /llms.txt`（别名 `GET /llm.txt`）；`/robots.txt` 也指向这里。
+2. **搜索库存**：`GET /api/parts?q=<关键词>&in_stock=1`（默认 `fields=lean`，可用 `category` / `package` / `limit` / `offset` 过滤分页）。
+3. **取完整字段**：需要 `unit_price`、`order_no`、`order_date`、`notes` 等完整字段时，用 `GET /api/parts?q=<关键词>&fields=full`，或按 id 取单条 `GET /api/parts/<id>`。
 
 ## 快速使用
 
 - 站点首页：`GET /`（人读页面；搜索、筛选、排序、展开、复制 LCSC）
-- 列表查询 API：`GET /api/parts`
+- 列表查询 API：`GET /api/parts`（尾部斜杠 `GET /api/parts/` 通过 rewrite 等价）
 - 单条查询 API：`GET /api/parts/<id>`
 - 全量原始数据：`GET /data/parts.json`（完整 JSON，包含 `schema`、`updated_at`、`parts`）
 
-所有接口只读。API 返回 `Content-Type: application/json; charset=utf-8`，带 `Cache-Control: public, max-age=0, s-maxage=60`。
+所有接口只读。API 返回 `Content-Type: application/json; charset=utf-8`，带 `Cache-Control: public, max-age=0, s-maxage=60` 与 `Access-Control-Allow-Origin: *`（方便 agent 跨域读取）。
+方法支持 `GET` / `HEAD` / `OPTIONS`；`OPTIONS` 预检返回 `204`；其他方法返回 `405`，带 `Allow: GET, HEAD, OPTIONS`。
 
 ## 端点与示例
 
@@ -19,31 +26,32 @@
 
 | 参数 | 类型 | 说明 |
 | --- | --- | --- |
-| `q` | string | 全文搜索，不区分大小写，匹配 `name` / `mpn` / `lcsc` / `package` / `brand` / `notes`；空格分隔多个关键词时需同时包含 |
-| `category` | string | 精确匹配分类，如 `电阻`、`MCU` |
-| `package` | string | 精确匹配封装，如 `0603`、`QFN-16` |
-| `in_stock` | `1` | 传 `1` 时只返回可用量 `avail = qty - used > 0` 的条目；其他值不过滤 |
-| `has_location` | `1` | 传 `1` 时只返回 `location` 非空的条目；其他值不过滤 |
-| `limit` | integer | 每页条数，默认 `50`，最大 `200`；非法值回退到 `50`，超过 `200` 夹到 `200` |
-| `offset` | integer | 偏移量，默认 `0`；非法值回退到 `0` |
-| `fields` | `lean` \| `full` | 默认 `lean`（精简字段）；`full` 返回 `data/parts.json` 中的完整对象 |
+| `q` | string | 全文搜索，不区分大小写，匹配 `name` / `mpn` / `lcsc` / `package` / `brand` / `notes`；空格分隔多个关键词时需同时包含（AND）；空值或纯空格等价于不过滤；支持标准 URL 编码，`+` 视为空格 |
+| `category` | string | 精确匹配分类（去除首尾空格、**区分大小写**），如 `电阻`、`MCU` |
+| `package` | string | 精确匹配封装（去除首尾空格、**区分大小写**），如 `0603`、`QFN-16` |
+| `in_stock` | `1` | 仅传 `1` 时只返回可用量 `avail = qty - used > 0` 的条目；其他值（`0` / `true` / `false` / 空）不过滤 |
+| `has_location` | `1` | 仅传 `1` 时只返回 `location` 非空的条目；其他值不过滤 |
+| `limit` | integer | 每页条数，默认 `50`，最大 `200`；`0` / 负数 / 非数字回退到 `50`；浮点向下取整；超过 `200` 夹到 `200` |
+| `offset` | integer | 偏移量，默认 `0`；负数 / 非数字回退到 `0`；浮点向下取整；超过 `total` 返回空 `parts` 并保留 `total` |
+| `fields` | `lean` \| `full` | 默认 `lean`（精简字段）；`full` 返回 `data/parts.json` 中的完整对象；未知值回退到 `lean` |
 
-响应结构：
+响应结构（当前全量数据示例）：
 
 ```json
-{"count": 12, "total": 12, "offset": 0, "limit": 50, "parts": [ ... ]}
+{"count": 19, "total": 19, "offset": 0, "limit": 50, "parts": [ ... ]}
 ```
 
 - `count`：本次返回的 `parts` 条数（受 `limit` / `offset` 影响）
 - `total`：符合筛选条件的总条数（分页前）
 - 排序：`category` 升序 → `name` 升序（稳定排序）
 - 无匹配：HTTP 200，`count: 0, total: 0, parts: []`
+- 参数非法时使用安全默认值，不会返回 500；数据文件缺失或损坏时返回 HTTP 500 `{"error":"data unavailable"}`（不含路径或堆栈）
 
 `lean` 字段（默认）：
 
 `id, lcsc, mpn, name, package, category, qty, used, avail, location, brand`
 
-`full` 字段：与 `data/parts.json` 中单条对象完全一致（不含计算出的 `avail`）。
+`full` 字段：与 `data/parts.json` 中单条对象完全一致（包含 `unit_price` / `paid_unit` / `paid_total` / `order_no` / `order_date` / `notes`，不含计算出的 `avail`）。除 `avail` 与 lean 省略的字段外，两者同名字段值完全一致。
 
 示例（curl）：
 
@@ -59,6 +67,9 @@ curl 'https://<your-domain>/api/parts?package=0603&limit=5&offset=0'
 
 # 只返回已分配位置的条目
 curl 'https://<your-domain>/api/parts?has_location=1'
+
+# 中文搜索（URL 编码等价于 q=电阻）
+curl 'https://<your-domain>/api/parts?q=%E7%94%B5%E9%98%BB'
 ```
 
 ### 2. 单条查询 `GET /api/parts/<id>`
@@ -67,8 +78,11 @@ curl 'https://<your-domain>/api/parts?has_location=1'
 curl 'https://<your-domain>/api/parts/P0001'
 ```
 
+- `id` 精确匹配且**区分大小写**（`P0001` 命中，`p0001` 不命中）；路径中的 id 支持 URL 编码
+- 忽略查询参数（例如 `?fields=lean` 仍返回完整对象）
 - 命中：HTTP 200，`{"part": {...}}`，`part` 为完整原始对象
-- 不存在：HTTP 404，`{"error": "not found"}`
+- 不存在 / 无 id / 额外路径段（如 `/api/parts/P0001/foo`）：HTTP 404，`{"error": "not found"}`
+- `/api/parts/`（空 id）由 `vercel.json` rewrite 到列表接口 `/api/parts`
 
 ### 3. 全量原始数据 `GET /data/parts.json`
 
@@ -87,26 +101,27 @@ curl 'https://<your-domain>/data/parts.json'
 | `brand` | string | 品牌 / 厂商；可能为空 | `UNI-ROYAL(厚声)`、`Puya(普冉)` |
 | `mpn` | string | 原厂型号（Manufacturer Part Number） | `0603WAF680JT5E` |
 | `package` | string | 封装规格 | `0603`、`SOT-23`、`QFN-16`、`5mm直插` |
-| `name` | string | 元件名称 / 规格描述 | `厚膜电阻 68Ω ±1% 编带` |
+| `name` | string | 元件名称 / 规格描述 | `贴片电阻 68Ω ±1% 0603` |
 | `category` | string | 分类 | `电阻`、`MCU`、`电源/LDO` |
 | `qty` | number | 购入数量（入库总数） | 个 / 只，`100` |
-| `used` | number | 已用数量 | 个 / 只，`0` |
-| `avail` | number | 可用量，仅 `lean` 与 API 计算返回：`avail = qty - used` | 个 / 只，`100` |
+| `used` | number | 已用数量（`avail = qty - used`） | 个 / 只，`0` |
+| `avail` | number | 可用量，仅在 `/api/parts` 的 `lean` 响应中计算返回：`avail = qty - used`；不在 `data/parts.json` 或 `fields=full` 中 | 个 / 只，`100` |
 | `location` | string | 存放位置；空字符串 `""` 表示未分配 | `""`、`A1` |
 | `unit_price` | number | 目录单价（历史记录） | 人民币元，`0.01228` |
 | `paid_unit` | number | 实付单价（历史记录） | 人民币元，`0.0121` |
 | `paid_total` | number | 该条实付小计（历史记录） | 人民币元，`1.21` |
-| `order_no` | string | 订单号；淘宝/手工条目可能为空或其他平台单号 | `SO2608309394`、`""` |
-| `order_date` | string | 订单日期，`YYYY-MM-DD`；可能为空 | `2026-08-30`、`""` |
+| `order_no` | string | 订单号；淘宝/手工条目可能为空或为其他平台单号 | `SO2608309394`、`""` |
+| `order_date` | string | 订单日期，格式 `YYYY-MM-DD`；可能为空字符串 | `2026-08-30`、`""` |
 | `notes` | string | 备注；可能为空 | `淘宝 优信电子；实付价 ¥0.75`、`""` |
 | `schema` | number | 仅在 `/data/parts.json` 顶层：数据结构版本 | `1` |
-| `updated_at` | string | 仅在 `/data/parts.json` 顶层：数据更新日期 | `2026-12-18` |
+| `updated_at` | string | 仅在 `/data/parts.json` 顶层：数据更新日期（`YYYY-MM-DD`） | `2026-12-18` |
 
 注意：
 
 - `qty` 是购入总数，`used` 是已用数量，可用量请用 `qty - used`（`lean` 响应已直接给出 `avail`）。
 - 价格字段（`unit_price` / `paid_unit` / `paid_total`）是历史实付记录，不同渠道/订单可能为 `0` 或空，不代表当前市场价。
 - `location` 为空字符串表示尚未分配存放位置。
+- `order_no` / `order_date` / `notes` / `lcsc` / `brand` 在部分条目可能为空字符串 `""`。
 
 ## 数据更新
 

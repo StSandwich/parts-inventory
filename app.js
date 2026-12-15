@@ -125,6 +125,7 @@
     els.sortField = document.getElementById('sort-field');
     els.sortDir = document.getElementById('sort-dir');
     els.resetFilters = document.getElementById('reset-filters');
+    els.resultBar = document.getElementById('result-bar');
     els.content = document.getElementById('content');
     els.toast = document.getElementById('toast');
   }
@@ -287,7 +288,9 @@
   // ---------- 列表渲染 ----------
 
   function updateResetButton() {
-    els.resetFilters.hidden = !hasActiveFilters();
+    const visible = hasActiveFilters();
+    els.resetFilters.hidden = !visible;
+    if (els.resultBar) els.resultBar.hidden = !visible;
   }
 
   function renderContent() {

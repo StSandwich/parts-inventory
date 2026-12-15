@@ -225,7 +225,7 @@ h1 {
 .search-box input {
   width: 100%;
   height: 44px;
-  padding: 0 42px 0 38px;
+  padding: 0 48px 0 38px;
   appearance: none;
   -webkit-appearance: none;
   background: var(--surface-2);
@@ -256,17 +256,19 @@ h1 {
 
 .clear-btn {
   position: absolute;
-  right: 8px;
+  top: 50%;
+  right: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: var(--surface-hover);
   color: var(--muted);
+  transform: translateY(-50%);
 }
 
 .clear-btn:hover {
@@ -283,8 +285,8 @@ h1 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 34px;
-  padding: 5px 12px;
+  min-height: 40px;
+  padding: 6px 13px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -341,7 +343,7 @@ h1 {
 }
 
 .select {
-  height: 36px;
+  height: 40px;
   min-width: 0;
   max-width: 100%;
   padding: 0 8px;
@@ -365,7 +367,7 @@ h1 {
 }
 
 .dir-btn {
-  height: 36px;
+  height: 40px;
   padding: 0 12px;
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -393,10 +395,15 @@ h1 {
 }
 
 .text-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
-  padding: 4px 2px;
+  min-height: 40px;
+  padding: 8px 10px;
   background: none;
   border: 0;
+  border-radius: 8px;
   color: var(--accent);
   font-size: 13px;
   font-weight: 500;
@@ -449,7 +456,7 @@ h1 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
+  min-height: 44px;
   margin-top: 4px;
   padding: 0 18px;
   background: var(--accent);
@@ -630,8 +637,8 @@ h1 {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -825,6 +832,16 @@ h1 {
 
 .app-footer code {
   color: var(--text-2);
+}
+
+.app-footer a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.app-footer a:hover,
+.app-footer a:focus-visible {
+  text-decoration: underline;
 }
 
 .app-footer .api-hint {
@@ -1021,8 +1038,8 @@ h1 {
   }
 
   .copy-btn {
-    width: 27px;
-    height: 27px;
+    width: 34px;
+    height: 34px;
   }
 
   .detail-row {
