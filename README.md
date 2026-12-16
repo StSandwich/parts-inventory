@@ -76,21 +76,21 @@ python3 -m http.server 8000 --bind 0.0.0.0
 
 单条元件字段：
 
-| 字段 | 说明 |
-| --- | --- |
-| `id` | 唯一条目编号 |
-| `lcsc` | LCSC 编号（可点击复制） |
-| `name` | 名称（搜索、名称排序、标题显示） |
-| `brand` / `mpn` | 品牌、原厂型号（详情展示，可搜索） |
-| `package` | 封装（作为筛选选项自动汇总，可搜索） |
-| `category` | 分类（作为筛选 chips 自动汇总） |
-| `qty` / `used` | 入库总数 / 已用数量；**剩余 = `qty - used`**，剩余 `< 10` 时高亮「低库存」 |
-| `unit_price` | 目录单价（表格「单价」列，排序用该值） |
-| `paid_unit` | 实付单价（详情展示） |
-| `paid_total` | 实付小计（历史实付记录，可能为 0/空） |
-| `location` | 存放位置；为空时页面显示「未分配」 |
-| `order_no` / `order_date` | 订单号 / 订单日期（排序选项「到货日期」使用 `order_date`） |
-| `notes` | 备注（可搜索；为空时详情显示「无备注」） |
+| 字段                      | 说明                                                                       |
+| ------------------------- | -------------------------------------------------------------------------- |
+| `id`                      | 唯一条目编号                                                               |
+| `lcsc`                    | LCSC 编号（可点击复制）                                                    |
+| `name`                    | 名称（搜索、名称排序、标题显示）                                           |
+| `brand` / `mpn`           | 品牌、原厂型号（详情展示，可搜索）                                         |
+| `package`                 | 封装（作为筛选选项自动汇总，可搜索）                                       |
+| `category`                | 分类（作为筛选 chips 自动汇总）                                            |
+| `qty` / `used`            | 入库总数 / 已用数量；**剩余 = `qty - used`**，剩余 `< 10` 时高亮「低库存」 |
+| `unit_price`              | 目录单价（表格「单价」列，排序用该值）                                     |
+| `paid_unit`               | 实付单价（详情展示）                                                       |
+| `paid_total`              | 实付小计（历史实付记录，可能为 0/空）                                      |
+| `location`                | 存放位置；为空时页面显示「未分配」                                         |
+| `order_no` / `order_date` | 订单号 / 订单日期（排序选项「到货日期」使用 `order_date`）                 |
+| `notes`                   | 备注（可搜索；为空时详情显示「无备注」）                                   |
 
 修改后建议校验 JSON 语法：
 
@@ -108,11 +108,11 @@ python3 -m json.tool data/parts.json > /dev/null && echo "JSON OK"
 
 站点根路径提供两个只读 JSON API（Vercel Serverless Functions，位于 `api/`，零第三方依赖），完整说明见 [`llms.txt`](./llms.txt)（`/llm.txt` 通过 rewrite 指向同一文件，`/robots.txt` 也指向它）：
 
-| 端点 | 说明 |
-| --- | --- |
-| `GET /api/parts` | 查询库存列表，支持筛选、分页、精简 / 完整字段；`/api/parts/` 尾部斜杠等价 |
-| `GET /api/parts/<id>` | 按 `id` 取单条完整数据（精确匹配、区分大小写），如 `/api/parts/P0001`；不存在返回 404 `{"error":"not found"}` |
-| `GET /data/parts.json` | 全量原始数据 |
+| 端点                   | 说明                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `GET /api/parts`       | 查询库存列表，支持筛选、分页、精简 / 完整字段；`/api/parts/` 尾部斜杠等价                                     |
+| `GET /api/parts/<id>`  | 按 `id` 取单条完整数据（精确匹配、区分大小写），如 `/api/parts/P0001`；不存在返回 404 `{"error":"not found"}` |
+| `GET /data/parts.json` | 全量原始数据                                                                                                  |
 
 - 只读方法：支持 `GET` / `HEAD` / `OPTIONS`；`OPTIONS` 返回 `204` 预检；其他方法返回 `405` 并带 `Allow: GET, HEAD, OPTIONS`。
 - 所有 API 响应带 `Access-Control-Allow-Origin: *`、`Access-Control-Allow-Methods`、`Access-Control-Allow-Headers`，方便 agent 跨域读取。
@@ -120,16 +120,16 @@ python3 -m json.tool data/parts.json > /dev/null && echo "JSON OK"
 
 `GET /api/parts` 查询参数（全部可选）：
 
-| 参数 | 说明 |
-| --- | --- |
-| `q` | 全文搜索，不区分大小写：`name` / `mpn` / `lcsc` / `package` / `brand` / `notes`；空格分隔多词按 AND；空值 / 纯空格不过滤；支持 URL 编码，`+` 视为空格 |
-| `category` | 精确匹配分类（去首尾空格、区分大小写），如 `电阻`、`MCU` |
-| `package` | 精确匹配封装（去首尾空格、区分大小写），如 `0603`、`QFN-16` |
-| `in_stock=1` | 只返回可用量 `qty - used > 0` 的条目；仅 `1` 生效，其他值忽略 |
-| `has_location=1` | 只返回 `location` 非空的条目；仅 `1` 生效，其他值忽略 |
-| `limit` | 默认 50，最大 200；`0` / 负数 / 非数字回退默认，浮点向下取整，超限夹到 200 |
-| `offset` | 默认 0；负数 / 非数字回退 0，浮点向下取整；超过 `total` 返回空数组并保留 `total` |
-| `fields` | 默认 `lean`（`id, lcsc, mpn, name, package, category, qty, used, avail, location, brand`）；`full` 返回原样完整对象；未知值回退 `lean` |
+| 参数             | 说明                                                                                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `q`              | 全文搜索，不区分大小写：`name` / `mpn` / `lcsc` / `package` / `brand` / `notes`；空格分隔多词按 AND；空值 / 纯空格不过滤；支持 URL 编码，`+` 视为空格 |
+| `category`       | 精确匹配分类（去首尾空格、区分大小写），如 `电阻`、`MCU`                                                                                              |
+| `package`        | 精确匹配封装（去首尾空格、区分大小写），如 `0603`、`QFN-16`                                                                                           |
+| `in_stock=1`     | 只返回可用量 `qty - used > 0` 的条目；仅 `1` 生效，其他值忽略                                                                                         |
+| `has_location=1` | 只返回 `location` 非空的条目；仅 `1` 生效，其他值忽略                                                                                                 |
+| `limit`          | 默认 50，最大 200；`0` / 负数 / 非数字回退默认，浮点向下取整，超限夹到 200                                                                            |
+| `offset`         | 默认 0；负数 / 非数字回退 0，浮点向下取整；超过 `total` 返回空数组并保留 `total`                                                                      |
+| `fields`         | 默认 `lean`（`id, lcsc, mpn, name, package, category, qty, used, avail, location, brand`）；`full` 返回原样完整对象；未知值回退 `lean`                |
 
 响应格式（当前全量数据示例）：
 
@@ -157,71 +157,6 @@ curl 'https://<你的项目>.vercel.app/data/parts.json'
 npx vercel dev
 # 然后访问 http://localhost:3000/api/parts
 ```
-
-## 部署到 Vercel
-
-本项目是纯静态站点 + Vercel 原生 Serverless Functions，**没有构建步骤、没有依赖安装**。在 Vercel 上统一选择：
-
-- Framework Preset：`Other`
-- Build Command：留空
-- Output Directory：保持默认（仓库 / 文件夹根目录）
-- Install Command：留空
-
-以下三种方式任选其一。
-
-### 方式一：Vercel 网页拖拽（不接 Git，最快）
-
-1. 登录 [vercel.com](https://vercel.com)，进入控制台，选择 **Add New → Project**。
-2. 选择 **Deploy without Git**（或直接打开 [vercel.com/new](https://vercel.com/new)），把整个 `parts-inventory` 文件夹（或压缩后的 zip）拖进上传区域。
-3. 确认上面列出的静态配置（`Other`、构建命令留空、输出目录默认），点击 **Deploy**。
-4. 部署完成后会得到一个 `https://<项目名>.vercel.app` 地址，手机直接打开即可。
-5. 以后数据有更新，重新拖拽部署一次。注意不要只拖 `data/parts.json`，要拖包含全部文件的完整目录。
-
-### 方式二：GitHub 导入（推荐，后续改数据自动部署）
-
-1. 把本目录推送到 GitHub 仓库（以空仓库为例）：
-
-   ```bash
-   cd /opt/claw/workspace/parts-inventory
-   git init
-   git add .
-   git commit -m "init parts inventory"
-   git branch -M main
-   git remote add origin https://github.com/<你的用户名>/parts-inventory.git
-   git push -u origin main
-   ```
-
-2. 打开 Vercel 控制台的 **Add New → Project**，在 **Import Git Repository** 中选择该仓库并授权。
-3. 配置保持静态默认值（Framework Preset 选 `Other`，Build Command 留空，Output Directory 默认），点击 **Deploy**。
-4. 之后每次修改 `data/parts.json` 并 `git commit && git push`，Vercel 会自动重新部署。
-5. 如果本目录只是某个大仓库的子目录，在项目的 **Settings → General → Root Directory** 里填该子目录路径后重新部署。
-
-### 方式三：`npx vercel` 命令行
-
-需要本机已安装 Node.js（18+）。无需在项目里安装任何依赖。
-
-```bash
-cd /opt/claw/workspace/parts-inventory
-
-# 首次使用先登录
-npx vercel login
-
-# 部署为预览环境
-npx vercel
-
-# 部署为生产环境
-npx vercel --prod
-```
-
-首次运行 `npx vercel` 时会交互式询问：
-
-- `Set up and deploy?` → `Y`
-- 选择账号 / Scope、确认项目名称
-- `Link to existing project?` → 新项目选 `N`
-- `In which directory is your code located?` → `./`
-- 框架识别 / 构建设置保持默认即可（静态站点无需构建命令）
-
-完成后终端会输出访问地址。以后更新数据，重新执行 `npx vercel --prod` 即可。`api/` 目录会被自动识别为 Serverless Functions（`api/parts.js` → `/api/parts`，`api/parts/[id].js` → `/api/parts/:id`）。
 
 ### 关于 `vercel.json`
 
