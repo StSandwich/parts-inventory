@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-18",
+  "updated_at": "2026-12-16",
   "parts": [
     {
       "id": "P0001",
@@ -343,6 +343,60 @@
       "order_no": "3316391726100087790",
       "order_date": "",
       "notes": "淘宝 东鑫微；实付价 ¥0.88"
+    },
+    {
+      "id": "P0020",
+      "lcsc": "",
+      "brand": "",
+      "mpn": "716空心杯电机 轴径1mm",
+      "package": "轴径1mm",
+      "name": "716 空心杯电机 轴径1mm",
+      "category": "电机",
+      "qty": 2,
+      "used": 0,
+      "unit_price": 1.48,
+      "paid_unit": 1.485,
+      "paid_total": 2.97,
+      "location": "",
+      "order_no": "",
+      "order_date": "",
+      "notes": "截图未显示日期；淘宝 天猫 zazr旗舰店；1件=1个；配 720 机架，建议 55mm 左右桨叶"
+    },
+    {
+      "id": "P0021",
+      "lcsc": "",
+      "brand": "",
+      "mpn": "8520空心杯电机 1mm轴 1.25端子",
+      "package": "轴径1mm",
+      "name": "8520 空心杯电机 1mm轴 红蓝线 1.25端子",
+      "category": "电机",
+      "qty": 5,
+      "used": 0,
+      "unit_price": 3.96,
+      "paid_unit": 3.96,
+      "paid_total": 22.3,
+      "location": "",
+      "order_no": "",
+      "order_date": "",
+      "notes": "截图未显示日期；淘宝 欣薇电子企业店；含运费¥2.5（3.96×5+2.5=22.3）；配 65mm 桨叶"
+    },
+    {
+      "id": "P0022",
+      "lcsc": "",
+      "brand": "GEMFAN(乾丰)",
+      "mpn": "乾丰二叶螺旋桨 65mm",
+      "package": "65mm(2.5寸)",
+      "name": "乾丰二叶螺旋桨 65mm 2.5寸 透明橙色",
+      "category": "螺旋桨",
+      "qty": 1,
+      "used": 0,
+      "unit_price": 5.2,
+      "paid_unit": 5.2,
+      "paid_total": 5.2,
+      "location": "",
+      "order_no": "",
+      "order_date": "",
+      "notes": "截图未显示日期；淘宝 牛牌航空工厂店；whisky 透明橙；配 8520 电机（8520→65mm，720→55mm 左右）"
     }
   ]
 }
